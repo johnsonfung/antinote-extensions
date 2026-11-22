@@ -132,13 +132,27 @@ new Extension({
 })
 ```
 
-### No endpoints, no network
+### No endpoints, no API keys
 
-An extension with an empty `endpoints` list cannot make any API call. Before
-Antinote 2.1.4 an empty list was treated as "allow anything" for older
-extensions; that is gone. Extensions with `dependencies` inherit their
-dependencies' endpoints, so an extension that calls through `ai_providers`
-needs no endpoints of its own.
+An extension with an empty `endpoints` list cannot use an API key: any call
+that names an `apiKeyId` is refused. Before Antinote 2.1.4 an empty list was
+treated as "allow anything", keys included; that is gone. Calls with no key
+(`apiKeyId` of `""`) still go through from such an extension, to `http` and
+`https` addresses only — but declare your endpoints anyway, so the people
+installing your extension can see where it talks to.
+
+Extensions with `dependencies` inherit their dependencies' endpoints, so an
+extension that calls through `ai_providers` needs no endpoints of its own. It
+is held to the service's list exactly as the service is.
+
+### Scheme, host and port must be equal
+
+Antinote parses the URL and compares its parts; it does not compare text. The
+scheme, the host and the port have to equal the declared endpoint's, so
+declaring `https://api.example.com` never allows `https://api.example.com.evil.site`,
+`http://api.example.com`, or `https://api.example.com:8443`. A missing port
+means the scheme's default (`https://host` and `https://host:443` are the same
+address); `http://localhost:11434` allows that port and no other.
 
 ### Prefix Matching
 
@@ -166,9 +180,15 @@ URL — unless the declared endpoint itself ends in `/`:
 URLs with a username or password in them (`https://user@host/`), URLs with a
 backslash, and anything other than `http`/`https` are always refused.
 
-`{{placeholder}}` segments in a declared endpoint match exactly one path
-segment: `https://api.example.com/v1/models/{{model}}/generate` allows
-`.../models/gpt-4/generate` but not `.../models/a/b/generate`.
+A `{{placeholder}}` in a declared path stands for one path segment, or part
+of one — never for a `/`: `https://api.example.com/v1/models/{{model}}/generate`
+allows `.../models/gpt-4/generate` but not `.../models/a/b/generate`.
+
+A `{{placeholder}}` in the host stands for one whole label of a subdomain:
+`https://{{resource}}.openai.azure.com/openai` allows
+`https://my-team.openai.azure.com/openai/...`. It cannot stand for part of a
+label, for the port, or for either of the last two labels of the host —
+`https://{{anything}}.com` and `https://{{host}}/` allow nothing.
 
 ### Multiple Domains
 
@@ -617,8 +637,9 @@ my_command.execute = function(payload) {
 
 ### "API endpoint not authorized"
 
-**Cause:** URL doesn't match declared endpoints — or the extension declares none,
-which from Antinote 2.1.4 means no network access
+**Cause:** URL doesn't match declared endpoints. (An extension that declares
+none and asks for an API key gets "this extension declares no endpoints, so it
+cannot use API keys" instead.)
 
 **Fix:** Add the endpoint to your extension declaration:
 ```js
