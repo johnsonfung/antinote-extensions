@@ -118,10 +118,10 @@ describe("Checklists Extension - Command Execution Tests", function() {
       expect(result.message).toBe("No checked items found");
     });
 
-    it("should error if list keyword not active", function() {
+    it("should move checked markdown items without the list keyword", function() {
       var payload = {
         parameters: [],
-        fullText: "Task 1 /x\nTask 2",
+        fullText: "- [x] A\n- [ ] B",
         activeKeywords: [],
         checkedCheckboxTriggers: ["/x"],
         userSettings: {},
@@ -129,7 +129,8 @@ describe("Checklists Extension - Command Execution Tests", function() {
       };
 
       var result = checked_to_bottom.execute(payload);
-      expect(result.status).toBe("error");
+      expect(result.status).toBe("success");
+      expect(result.payload).toBe("- [ ] B\n\n- [x] A");
     });
   });
 
@@ -165,10 +166,25 @@ describe("Checklists Extension - Command Execution Tests", function() {
       expect(result.message).toBe("No checked items found");
     });
 
-    it("should error if list keyword not active", function() {
+    it("should remove checked markdown items in a list note", function() {
       var payload = {
         parameters: [],
-        fullText: "Task 1 /x\nTask 2",
+        fullText: "Groceries list\n- [x] Eggs\n- [ ] Milk\n  - [X] Butter\n- [ ] Bread",
+        activeKeywords: ["list"],
+        checkedCheckboxTriggers: ["/x"],
+        userSettings: {},
+        preferences: {}
+      };
+
+      var result = remove_checked.execute(payload);
+      expect(result.status).toBe("success");
+      expect(result.payload).toBe("Groceries list\n- [ ] Milk\n- [ ] Bread");
+    });
+
+    it("should work on ad hoc checklists without the list keyword", function() {
+      var payload = {
+        parameters: [],
+        fullText: "## Today\n- [x] Call Sam\n- [ ] Write report\nSome notes /x",
         activeKeywords: [],
         checkedCheckboxTriggers: ["/x"],
         userSettings: {},
@@ -176,7 +192,9 @@ describe("Checklists Extension - Command Execution Tests", function() {
       };
 
       var result = remove_checked.execute(payload);
-      expect(result.status).toBe("error");
+      expect(result.status).toBe("success");
+      // A trailing trigger only marks an item in a list note.
+      expect(result.payload).toBe("## Today\n- [ ] Write report\nSome notes /x");
     });
   });
 });

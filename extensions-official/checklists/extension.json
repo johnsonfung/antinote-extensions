@@ -1,6 +1,6 @@
 {
   "name": "checklists",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "johnsonfung",
   "description": "Commands for managing checklist items - move or remove checked items",
   "license": "MIT",
@@ -15,12 +15,12 @@
   "commands": [
     {
       "name": "checked_to_bottom",
-      "description": "Move all checked items to the bottom of the list",
+      "description": "Move all checked items to the bottom of the note",
       "type": "replaceAll"
     },
     {
       "name": "remove_checked",
-      "description": "Remove all checked items from the list",
+      "description": "Remove all checked items from the note",
       "type": "replaceAll"
     }
   ],

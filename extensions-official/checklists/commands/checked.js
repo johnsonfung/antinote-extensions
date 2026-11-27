@@ -9,32 +9,34 @@
   const extensionRoot = ctx.root;
 
   /**
-   * Helper function to check if a line is checked
+   * Whether a line is a checked item. Antinote writes checkboxes as
+   * markdown markers ("- [x] text") in list notes and in ad hoc checklists
+   * alike; a list note may also mark an item done with a CHECK trigger at
+   * the end of the line ("text /x"). The trailing trigger only counts in a
+   * list note, so prose that happens to end in "/x" is left alone.
    * @param {string} line - The line to check
-   * @param {string[]} checkedTriggers - Array of checked triggers
-   * @returns {boolean} - True if line ends with a checked trigger
+   * @param {string[]} checkedTriggers - The CHECK keyword's triggers
+   * @param {boolean} isListNote - Whether the note's first line has the list keyword
+   * @returns {boolean}
    */
-  function isLineChecked(line, checkedTriggers) {
-    const trimmedLine = line.trim();
+  function isLineChecked(line, checkedTriggers, isListNote) {
+    if (/^[ \t]*- \[[xX]\]/.test(line)) {
+      return true;
+    }
+    if (!isListNote) {
+      return false;
+    }
+    const trimmedLine = line.trim().toLowerCase();
     for (let i = 0; i < checkedTriggers.length; i++) {
-      if (trimmedLine.endsWith(checkedTriggers[i])) {
+      if (trimmedLine.endsWith(checkedTriggers[i].toLowerCase())) {
         return true;
       }
     }
     return false;
   }
 
-  /**
-   * Helper function to validate list keyword is active
-   * @param {object} payload - The command payload
-   * @returns {string|null} - Error message if invalid, null if valid
-   */
-  function validateListKeyword(payload) {
-    const hasListKeyword = payload.activeKeywords && payload.activeKeywords.indexOf("list") !== -1;
-    if (!hasListKeyword) {
-      return "This command only works when 'list' keyword is active";
-    }
-    return null;
+  function isListNote(payload) {
+    return !!(payload.activeKeywords && payload.activeKeywords.indexOf("list") !== -1);
   }
 
   // --- Command: checked_to_bottom ---
@@ -43,7 +45,7 @@
     parameters: [],
     type: "replaceAll",
     dataScope: "full",
-    helpText: "Move all checked items to the bottom of the list while maintaining their order",
+    helpText: "Move all checked items to the bottom of the note while keeping their order",
     tutorials: [
       new TutorialCommand({command: "checked_to_bottom", description: "Move checked items to the bottom"})
     ],
@@ -51,18 +53,10 @@
   });
 
   checked_to_bottom.execute = function(payload) {
-    // Validate list keyword is active
-    const error = validateListKeyword(payload);
-    if (error) {
-      return new ReturnObject({
-        status: "error",
-        message: error,
-        payload: payload.fullText
-      });
-    }
-
-    // Get checked checkbox triggers from payload
+    // Works in any note: list notes and ad hoc checklists both carry
+    // "- [x]" markers.
     const checkedTriggers = payload.checkedCheckboxTriggers || ["/x"];
+    const listNote = isListNote(payload);
 
     // Split text into lines
     const lines = payload.fullText.split('\n');
@@ -71,7 +65,7 @@
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      if (isLineChecked(line, checkedTriggers)) {
+      if (isLineChecked(line, checkedTriggers, listNote)) {
         checkedLines.push(line);
       } else {
         uncheckedLines.push(line);
@@ -103,7 +97,7 @@
     parameters: [],
     type: "replaceAll",
     dataScope: "full",
-    helpText: "Remove all checked items from the list",
+    helpText: "Remove all checked items from the note",
     tutorials: [
       new TutorialCommand({command: "remove_checked", description: "Remove all checked items"})
     ],
@@ -111,18 +105,10 @@
   });
 
   remove_checked.execute = function(payload) {
-    // Validate list keyword is active
-    const error = validateListKeyword(payload);
-    if (error) {
-      return new ReturnObject({
-        status: "error",
-        message: error,
-        payload: payload.fullText
-      });
-    }
-
-    // Get checked checkbox triggers from payload
+    // Works in any note: list notes and ad hoc checklists both carry
+    // "- [x]" markers.
     const checkedTriggers = payload.checkedCheckboxTriggers || ["/x"];
+    const listNote = isListNote(payload);
 
     // Split text into lines
     const lines = payload.fullText.split('\n');
@@ -131,7 +117,7 @@
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      if (isLineChecked(line, checkedTriggers)) {
+      if (isLineChecked(line, checkedTriggers, listNote)) {
         removedCount++;
       } else {
         resultLines.push(line);
