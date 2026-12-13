@@ -1,0 +1,22 @@
+{
+  "name": "ai_text_manipulation",
+  "version": "1.0.0",
+  "author": "Acidham",
+  "description": "Apply any free-form AI instruction to the whole note (rewrite, translate, reformat, summarize) with an editable system prompt",
+  "license": "MIT",
+  "category": "AI & ML",
+  "dataScope": "full",
+  "dependencies": [
+    "ai_providers"
+  ],
+  "endpoints": [],
+  "requiredAPIKeys": [],
+  "commands": [
+    {
+      "name": "ai_transform",
+      "description": "Apply an AI instruction to the whole note and replace it with the result",
+      "type": "replaceAll"
+    }
+  ],
+  "official": false
+}
